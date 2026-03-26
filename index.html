@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PawRead 🐾</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:ital,wght@0,400;0,600;0,700;0,800;1,400&family=Lora:ital@0;1&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #FFF8F2;
+    --card: #FFFFFF;
+    --peach: #FFAB76;
+    --peach-light: #FFD4B2;
+    --peach-pale: #FFF0E6;
+    --pink: #FF8FAB;
+    --pink-light: #FFD6E0;
+    --yellow: #FFD166;
+    --yellow-pale: #FFF6DC;
+    --green-pale: #E8F5E8;
+    --purple-pale: #F3EBFA;
+    --text: #3D2B1F;
+    --text-soft: #8A6D5E;
+    --border: #F0E0D6;
+    --shadow: rgba(255,171,118,0.18);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Nunito', sans-serif;
+    background: var(--bg);
+    background-image: radial-gradient(circle at 10% 15%, #FFE8D6 0%, transparent 40%), radial-gradient(circle at 90% 80%, #FFD6E0 0%, transparent 35%);
+    color: var(--text);
+    min-height: 100vh;
+  }
+  .deco { position: fixed; font-size: 1.5rem; opacity: 0.12; pointer-events: none; animation: floatDeco 6s ease-in-out infinite; }
+  .deco:nth-child(1) { top: 8%; left: 4%; }
+  .deco:nth-child(2) { top: 20%; right: 6%; animation-delay: 1s; font-size: 1.1rem; }
+  .deco:nth-child(3) { top: 60%; left: 2%; animation-delay: 2s; font-size: 1.8rem; }
+  .deco:nth-child(4) { bottom: 15%; right: 4%; animation-delay: 0.5s; }
+  .deco:nth-child(5) { bottom: 30%; left: 8%; animation-delay: 1.5s; font-size: 1rem; }
+  @keyframes floatDeco { 0%,100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(-10px) rotate(5deg); } }
+
+  header { text-align: center; padding: 2.5rem 1.5rem 1rem; animation: fadeDown 0.7s ease both; }
+  .logo-wrap { display: inline-flex; flex-direction: column; align-items: center; gap: 0.3rem; }
+  .logo-icon { font-size: 2.8rem; animation: wiggle 3s ease-in-out infinite; }
+  @keyframes wiggle { 0%,100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg); } }
+  .logo-text { font-weight: 800; font-size: 2rem; color: var(--peach); letter-spacing: -0.02em; }
+  .logo-sub { font-size: 0.8rem; color: var(--text-soft); font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+
+  main { max-width: 520px; margin: 0 auto; padding: 1.5rem 1.2rem 4rem; }
+  .hero-text { text-align: center; margin-bottom: 1.8rem; animation: fadeUp 0.7s ease 0.1s both; }
+  .hero-text h1 { font-size: 1.5rem; font-weight: 800; line-height: 1.4; margin-bottom: 0.4rem; }
+  .hero-text p { color: var(--text-soft); font-size: 0.9rem; }
+
+  .upload-card {
+    background: var(--card); border: 2.5px dashed var(--peach-light);
+    border-radius: 24px; padding: 2.5rem 1.5rem; text-align: center;
+    cursor: pointer; transition: all 0.3s ease; animation: fadeUp 0.7s ease 0.15s both;
+  }
+  .upload-card:hover, .upload-card.dragover {
+    border-color: var(--peach); background: var(--peach-pale);
+    transform: translateY(-3px); box-shadow: 0 10px 32px var(--shadow);
+  }
+  #fileInput { display: none; }
+  .upload-emoji { font-size: 3.5rem; display: block; margin-bottom: 0.8rem; }
+  .upload-card h3 { font-weight: 800; font-size: 1.05rem; margin-bottom: 0.3rem; }
+  .upload-card p { font-size: 0.85rem; color: var(--text-soft); }
+  #previewImg { width: 100%; max-height: 260px; object-fit: cover; border-radius: 16px; display: none; margin-bottom: 0.5rem; }
+
+  .btn-analyze {
+    width: 100%; margin-top: 1.2rem; padding: 1rem;
+    background: linear-gradient(135deg, var(--peach), var(--pink));
+    color: white; border: none; border-radius: 16px;
+    font-family: 'Nunito', sans-serif; font-size: 1rem; font-weight: 800;
+    cursor: pointer; transition: all 0.25s ease;
+    box-shadow: 0 4px 16px rgba(255,143,171,0.3); animation: fadeUp 0.7s ease 0.2s both;
+  }
+  .btn-analyze:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(255,143,171,0.45); }
+  .btn-analyze:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+
+  .loading { display: none; text-align: center; padding: 2.5rem 1rem; }
+  .bounce-paws { display: flex; justify-content: center; gap: 0.5rem; margin-bottom: 1rem; }
+  .bounce-paws span { font-size: 1.6rem; animation: bounce 0.9s ease infinite; }
+  .bounce-paws span:nth-child(2) { animation-delay: 0.15s; }
+  .bounce-paws span:nth-child(3) { animation-delay: 0.3s; }
+  @keyframes bounce { 0%,100% { transform: translateY(0); } 40% { transform: translateY(-12px); } }
+  .loading p { color: var(--text-soft); font-size: 0.9rem; font-weight: 600; }
+
+  .error-box {
+    display: none; background: #FFF0EE; border: 1.5px solid #FFCDC6;
+    border-radius: 14px; padding: 1rem 1.2rem; color: #C05040;
+    font-size: 0.9rem; margin-top: 1rem; text-align: center; font-weight: 600;
+  }
+
+  .result-wrap { display: none; margin-top: 1.5rem; }
+  .mood-banner {
+    background: linear-gradient(135deg, var(--peach-pale), var(--pink-light));
+    border-radius: 20px; padding: 1.5rem; text-align: center;
+    margin-bottom: 1rem; border: 1.5px solid var(--peach-light);
+    animation: popIn 0.5s cubic-bezier(0.34,1.56,0.64,1) both;
+  }
+  .mood-banner .big-emoji { font-size: 4rem; display: block; margin-bottom: 0.5rem; }
+  .mood-banner h2 { font-size: 1.5rem; font-weight: 800; margin-bottom: 0.3rem; }
+  .mood-banner p { color: var(--text-soft); font-size: 0.9rem; line-height: 1.6; }
+
+  .cards-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; margin-bottom: 0.8rem; }
+  .info-card { background: var(--card); border-radius: 16px; padding: 1rem 1.1rem; border: 1.5px solid var(--border); animation: popIn 0.5s cubic-bezier(0.34,1.56,0.64,1) both; }
+  .info-card:nth-child(1) { animation-delay: 0.05s; background: var(--green-pale); border-color: #C8EAC7; }
+  .info-card:nth-child(2) { animation-delay: 0.1s; background: var(--purple-pale); border-color: #DDD0F0; }
+  .info-card:nth-child(3) { animation-delay: 0.15s; background: var(--yellow-pale); border-color: #FFE8A0; }
+  .info-card:nth-child(4) { animation-delay: 0.2s; background: var(--peach-pale); border-color: var(--peach-light); }
+  .info-card .card-icon { font-size: 1.4rem; margin-bottom: 0.4rem; display: block; }
+  .info-card label { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; color: var(--text-soft); display: block; margin-bottom: 0.25rem; }
+  .info-card p { font-size: 0.88rem; font-weight: 600; color: var(--text); line-height: 1.45; }
+
+  .fortune-card {
+    background: linear-gradient(135deg, #FFF9E6, #FFF3CC); border: 1.5px solid var(--yellow);
+    border-radius: 18px; padding: 1.3rem 1.4rem; margin-bottom: 0.8rem;
+    animation: popIn 0.5s cubic-bezier(0.34,1.56,0.64,1) 0.25s both; position: relative; overflow: hidden;
+  }
+  .fortune-card::before { content: '✨'; position: absolute; top: -5px; right: 10px; font-size: 2.5rem; opacity: 0.2; }
+  .fortune-card .card-icon { font-size: 1.4rem; margin-bottom: 0.4rem; display: block; }
+  .fortune-card label { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; color: #B8900A; display: block; margin-bottom: 0.4rem; }
+  .fortune-card p { font-size: 0.92rem; font-weight: 600; color: var(--text); line-height: 1.6; font-family: 'Lora', serif; font-style: italic; }
+
+  .advice-card {
+    background: linear-gradient(135deg, var(--pink-light), #FFE8F0); border: 1.5px solid var(--pink);
+    border-radius: 18px; padding: 1.3rem 1.4rem; margin-bottom: 1.2rem;
+    animation: popIn 0.5s cubic-bezier(0.34,1.56,0.64,1) 0.3s both;
+  }
+  .advice-card .card-icon { font-size: 1.4rem; margin-bottom: 0.4rem; display: block; }
+  .advice-card label { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; color: #C0507A; display: block; margin-bottom: 0.4rem; }
+  .advice-card p { font-size: 0.92rem; font-weight: 600; color: var(--text); line-height: 1.65; }
+
+  .action-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; animation: fadeUp 0.5s ease 0.35s both; }
+  .btn-action { padding: 0.85rem; border-radius: 14px; font-family: 'Nunito', sans-serif; font-size: 0.88rem; font-weight: 700; cursor: pointer; transition: all 0.2s ease; border: none; text-align: center; }
+  .btn-share-result { background: linear-gradient(135deg, var(--peach), var(--pink)); color: white; box-shadow: 0 4px 14px rgba(255,143,171,0.3); }
+  .btn-share-result:hover { transform: translateY(-2px); }
+  .btn-again { background: var(--card); color: var(--text-soft); border: 2px solid var(--border) !important; }
+  .btn-again:hover { color: var(--peach); background: var(--peach-pale); }
+
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes fadeDown { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes popIn { from { opacity: 0; transform: scale(0.88); } to { opacity: 1; transform: scale(1); } }
+  footer { text-align: center; padding: 1.5rem; color: var(--text-soft); font-size: 0.78rem; opacity: 0.7; }
+</style>
+</head>
+<body>
+
+<div class="deco">🐾</div>
+<div class="deco">🌸</div>
+<div class="deco">🐾</div>
+<div class="deco">⭐</div>
+<div class="deco">🌷</div>
+
+<header>
+  <div class="logo-wrap">
+    <span class="logo-icon">🐾</span>
+    <div class="logo-text">PawRead</div>
+    <div class="logo-sub">AI Pet Mood Reader</div>
+  </div>
+</header>
+
+<main>
+  <div class="hero-text">
+    <h1>What's on your pet's mind today? 🤔</h1>
+    <p>Upload a photo — we'll read their mood, personality & daily fortune!</p>
+  </div>
+
+  <div class="upload-card" id="uploadZone">
+    <input type="file" id="fileInput" accept="image/*">
+    <span class="upload-emoji" id="uploadEmoji">📸</span>
+    <h3 id="uploadTitle">Tap to upload a photo</h3>
+    <p id="uploadSubtitle">Your pet's secrets are about to be revealed ✨</p>
+    <img id="previewImg">
+  </div>
+
+  <button class="btn-analyze" id="analyzeBtn" disabled>✨ Read My Pet's Mood!</button>
+  <div class="error-box" id="errorBox"></div>
+
+  <div class="loading" id="loadingDiv">
+    <div class="bounce-paws"><span>🐾</span><span>🐾</span><span>🐾</span></div>
+    <p>Tuning into your pet's energy... 🔮</p>
+  </div>
+
+  <div class="result-wrap" id="resultWrap">
+    <div class="mood-banner">
+      <span class="big-emoji" id="moodEmoji">😊</span>
+      <h2 id="moodLabel">Happy & Relaxed</h2>
+      <p id="moodDesc">Your pet is feeling wonderful today!</p>
+    </div>
+    <div class="cards-grid">
+      <div class="info-card"><span class="card-icon">⚡</span><label>Energy</label><p id="insightEnergy">—</p></div>
+      <div class="info-card"><span class="card-icon">💬</span><label>Social Vibe</label><p id="insightSocial">—</p></div>
+      <div class="info-card"><span class="card-icon">🐾</span><label>Body Language</label><p id="insightBody">—</p></div>
+      <div class="info-card"><span class="card-icon">💫</span><label>Personality</label><p id="insightPersonality">—</p></div>
+    </div>
+    <div class="fortune-card">
+      <span class="card-icon">🔮</span>
+      <label>Today's Fortune</label>
+      <p id="fortuneText">—</p>
+    </div>
+    <div class="advice-card">
+      <span class="card-icon">💌</span>
+      <label>A Note for You, Hooman</label>
+      <p id="adviceText">—</p>
+    </div>
+    <div class="action-row">
+      <button class="btn-action btn-share-result" id="shareBtn">📤 Share Reading</button>
+      <button class="btn-action btn-again" id="resetBtn">🔄 Try Another</button>
+    </div>
+  </div>
+</main>
+
+<footer>Made with 🧡 for pet lovers everywhere · PawRead AI</footer>
+
+<script>
+const GEMINI_API_KEY = 'AIzaSyCMshNy7hOKMmauUVXuahpJveGGGElpLtA';
+const GEMINI_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${GEMINI_API_KEY}`;
+
+const uploadZone = document.getElementById('uploadZone');
+const fileInput = document.getElementById('fileInput');
+const previewImg = document.getElementById('previewImg');
+const uploadEmoji = document.getElementById('uploadEmoji');
+const uploadTitle = document.getElementById('uploadTitle');
+const uploadSubtitle = document.getElementById('uploadSubtitle');
+const analyzeBtn = document.getElementById('analyzeBtn');
+const loadingDiv = document.getElementById('loadingDiv');
+const resultWrap = document.getElementById('resultWrap');
+const errorBox = document.getElementById('errorBox');
+let currentBase64 = null;
+let currentMimeType = 'image/jpeg';
+
+uploadZone.addEventListener('click', () => fileInput.click());
+uploadZone.addEventListener('dragover', e => { e.preventDefault(); uploadZone.classList.add('dragover'); });
+uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('dragover'));
+uploadZone.addEventListener('drop', e => { e.preventDefault(); uploadZone.classList.remove('dragover'); if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]); });
+fileInput.addEventListener('change', e => { if (e.target.files[0]) handleFile(e.target.files[0]); });
+
+function handleFile(file) {
+  currentMimeType = file.type || 'image/jpeg';
+  const reader = new FileReader();
+  reader.onload = e => {
+    currentBase64 = e.target.result.split(',')[1];
+    previewImg.src = e.target.result;
+    previewImg.style.display = 'block';
+    uploadEmoji.style.display = 'none';
+    uploadTitle.textContent = '✅ Photo loaded!';
+    uploadSubtitle.textContent = 'Tap the button below to reveal the magic ✨';
+    analyzeBtn.disabled = false;
+    resultWrap.style.display = 'none';
+    errorBox.style.display = 'none';
+  };
+  reader.readAsDataURL(file);
+}
+
+analyzeBtn.addEventListener('click', analyze);
+
+async function analyze() {
+  if (!currentBase64) return;
+  analyzeBtn.disabled = true;
+  loadingDiv.style.display = 'block';
+  resultWrap.style.display = 'none';
+  errorBox.style.display = 'none';
+
+  const prompt = `You are PawRead, a warm, fun, and slightly magical AI that reads pet photos.
+
+Analyze this pet photo and return ONLY a valid JSON object with no markdown, no backticks, no extra text whatsoever. Just raw JSON:
+{
+  "petType": "dog/cat/rabbit/etc",
+  "moodEmoji": "one emoji that best captures their mood",
+  "moodLabel": "short mood label, 2-4 words (e.g. Blissfully Lazy, Curious & Alert)",
+  "moodDesc": "one warm sentence describing how they're feeling right now",
+  "energy": "short phrase about their energy level today",
+  "social": "short phrase about their social mood",
+  "body": "one observation about their body language",
+  "personality": "one fun sentence about their personality based on what you see",
+  "fortune": "a fun, slightly whimsical today's fortune for this pet. 2 sentences. Be creative.",
+  "advice": "2 warm, specific sentences of advice for the owner about what their pet might enjoy or need today"
+}`;
+
+  try {
+    const res = await fetch(GEMINI_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{
+          parts: [
+            { inline_data: { mime_type: currentMimeType, data: currentBase64 } },
+            { text: prompt }
+          ]
+        }],
+        generationConfig: { temperature: 0.8, maxOutputTokens: 1000 }
+      })
+    });
+
+    const data = await res.json();
+
+    if (!data.candidates || !data.candidates[0]) {
+      throw new Error('No response from Gemini');
+    }
+
+    let text = data.candidates[0].content.parts[0].text;
+    text = text.replace(/```json|```/g, '').trim();
+    const result = JSON.parse(text);
+    showResult(result);
+  } catch (err) {
+    errorBox.textContent = '🙈 Oops! Something went wrong. Please try again!';
+    errorBox.style.display = 'block';
+    console.error(err);
+  } finally {
+    loadingDiv.style.display = 'none';
+    analyzeBtn.disabled = false;
+  }
+}
+
+function showResult(r) {
+  document.getElementById('moodEmoji').textContent = r.moodEmoji || '🐾';
+  document.getElementById('moodLabel').textContent = r.moodLabel || '—';
+  document.getElementById('moodDesc').textContent = r.moodDesc || '—';
+  document.getElementById('insightEnergy').textContent = r.energy || '—';
+  document.getElementById('insightSocial').textContent = r.social || '—';
+  document.getElementById('insightBody').textContent = r.body || '—';
+  document.getElementById('insightPersonality').textContent = r.personality || '—';
+  document.getElementById('fortuneText').textContent = r.fortune || '—';
+  document.getElementById('adviceText').textContent = r.advice || '—';
+  resultWrap.style.display = 'block';
+  resultWrap.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+document.getElementById('shareBtn').addEventListener('click', () => {
+  const mood = document.getElementById('moodLabel').textContent;
+  const fortune = document.getElementById('fortuneText').textContent;
+  const text = `🐾 My pet's PawRead says they're feeling "${mood}" today!\n\n✨ Fortune: ${fortune}`;
+  if (navigator.share) { navigator.share({ text }); }
+  else {
+    navigator.clipboard.writeText(text).then(() => {
+      const btn = document.getElementById('shareBtn');
+      btn.textContent = '✅ Copied!';
+      setTimeout(() => btn.textContent = '📤 Share Reading', 2000);
+    });
+  }
+});
+
+document.getElementById('resetBtn').addEventListener('click', () => {
+  currentBase64 = null;
+  previewImg.style.display = 'none';
+  previewImg.src = '';
+  uploadEmoji.style.display = 'block';
+  uploadTitle.textContent = 'Tap to upload a photo';
+  uploadSubtitle.textContent = "Your pet's secrets are about to be revealed ✨";
+  analyzeBtn.disabled = true;
+  resultWrap.style.display = 'none';
+  errorBox.style.display = 'none';
+  fileInput.value = '';
+});
+</script>
+</body>
+</html>
